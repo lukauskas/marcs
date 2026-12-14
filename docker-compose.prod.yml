@@ -2,6 +2,8 @@ version: '3'
 services:
   loadbalancer:
     image: snap-web-loadbalancer-prod
+    # The server is x86_64: build for it even on an Apple Silicon (arm64) machine
+    platform: linux/amd64
     build:
       context: ./loadbalancer
       dockerfile: Dockerfile.prod
@@ -13,6 +15,7 @@ services:
       - NGINX_HOST_ALTERNATIVE=marcs.lol
   api:
     image: snap-web-api-prod
+    platform: linux/amd64
     build:
       context: ./api/
       args:

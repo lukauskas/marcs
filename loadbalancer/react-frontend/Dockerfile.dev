@@ -1,11 +1,11 @@
 ## This is the dockerfile for "hot" loading of webpack
-FROM node:16-bullseye
+FROM node:26-trixie-slim
 
 EXPOSE 8080
 WORKDIR /bindmount
 
 COPY package-lock.json package.json ./
-RUN npm install --no-progress --ignore-optional --legacy-peer-deps
+RUN npm ci --no-progress --no-audit --no-fund --omit=optional --legacy-peer-deps
 
 COPY webpack.config.js ./
 COPY data ./data

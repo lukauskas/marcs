@@ -19,3 +19,5 @@ function i2ipv4(i) {
 function maskRemoteAddress(req) {
     return i2ipv4(fnv32a(req.remoteAddress));
 }
+
+export default { maskRemoteAddress };
