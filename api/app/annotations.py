@@ -1,10 +1,12 @@
+import os
+from constants import PRECOMPILED_DIR
 from typing import Set
 from proteins import GeneLabel
 import itertools
 import pandas as pd
 from helpers import HDF5_CHUNKSIZE, grouper
 
-_ANNOTATION_FILE = '/precompiled/annotations.h5'
+_ANNOTATION_FILE = os.path.join(PRECOMPILED_DIR, 'annotations.h5')
 
 def _load_domains(subset_genes: Set[GeneLabel],
                   columns=None):

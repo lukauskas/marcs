@@ -1,18 +1,20 @@
+import os
+from constants import PRECOMPILED_DIR
 import itertools
 
 import pandas as pd
 
 # import fastcluster
-from pydantic.json import ENCODERS_BY_TYPE
+from pydantic import AfterValidator
 
 from constants import PULLDOWNS
 from proteins import GeneLabel
 from helpers import grouper, HDF5_CHUNKSIZE
 
 
-from typing import Set
+from typing import Annotated, Set
 
-_MATRIX_FILE = '/precompiled/matrix.h5'
+_MATRIX_FILE = os.path.join(PRECOMPILED_DIR, 'matrix.h5')
 GENE_LABEL_COLUMN = 'protein'
 PULL_DOWN_ID_COLUMN = 'pd'
 
@@ -30,21 +32,13 @@ INTENSITY_REVERSE_COLUMN = 'log10_intensity_reverse'
 IMPUTATION_TYPE_COLUMN = 'imputation'
 MEAN_COLUMN = '__MEAN_RATIO__'
 
-class PullDownID(str):
-
-    @classmethod
-    def validate(cls, v):
-        if v not in PULLDOWNS:
-            raise ValueError(f'{v!r} is not a valid Pull-Down ID')
-        return v
-
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
+def _validate_pulldownid(v: str) -> str:
+    if v not in PULLDOWNS:
+        raise ValueError(f'{v!r} is not a valid Pull-Down ID')
+    return v
 
 
-# Hacky, but otherwise docs don't work
-ENCODERS_BY_TYPE[PullDownID] = str
+PullDownID = Annotated[str, AfterValidator(_validate_pulldownid)]
 
 def _load_pd_data(pulldown: PullDownID, columns=None):
     for __, row in pd.read_hdf(_MATRIX_FILE, 'enrichment_data_minimal',

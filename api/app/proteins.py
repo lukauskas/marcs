@@ -1,29 +1,23 @@
-from typing import List, Set
+import os
+from constants import PRECOMPILED_DIR
+from typing import Annotated, List, Set
 
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 from constants import GENE_NAMES
 import pandas as pd
-from pydantic.json import ENCODERS_BY_TYPE
 
 
 from helpers import HDF5_CHUNKSIZE, grouper, empty_or_split
 
-_PROTEIN_META_HDF = '/precompiled/protein_meta.h5'
+_PROTEIN_META_HDF = os.path.join(PRECOMPILED_DIR, 'protein_meta.h5')
 
-class GeneLabel(str):
+def _validate_genelabel(v: str) -> str:
+    if v not in GENE_NAMES:
+        raise ValueError(f'{v!r} is not a valid gene name')
+    return v
 
-    @classmethod
-    def validate(cls, v):
-        if v not in GENE_NAMES:
-            raise ValueError(f'{v!r} is not a valid gene name')
-        return v
 
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
-
-# Hacky, but otherwise docs don't work
-ENCODERS_BY_TYPE[GeneLabel] = str
+GeneLabel = Annotated[str, AfterValidator(_validate_genelabel)]
 
 
 class ProteinInfo(BaseModel):

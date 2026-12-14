@@ -1,30 +1,24 @@
-from pydantic.json import ENCODERS_BY_TYPE
+import os
+from constants import PRECOMPILED_DIR
+from pydantic import AfterValidator
 
-from typing import Set
+from typing import Annotated, Set
 
 from constants import PTM_PREDICTORS
 from proteins import GeneLabel
 import pandas as pd
 from helpers import grouper, HDF5_CHUNKSIZE, empty_or_split
 
-_PTM_RESPONSE_FILE = '/precompiled/ptm_response.h5'
+_PTM_RESPONSE_FILE = os.path.join(PRECOMPILED_DIR, 'ptm_response.h5')
 
 
-class PTMPredictor(str):
-
-    @classmethod
-    def validate(cls, v):
-        if v not in PTM_PREDICTORS:
-            raise ValueError(f'{v!r} is not a valid PTM predictor')
-        return v
-
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
+def _validate_ptmpredictor(v: str) -> str:
+    if v not in PTM_PREDICTORS:
+        raise ValueError(f'{v!r} is not a valid PTM predictor')
+    return v
 
 
-# Hacky, but otherwise docs don't work
-ENCODERS_BY_TYPE[PTM_PREDICTORS] = str
+PTMPredictor = Annotated[str, AfterValidator(_validate_ptmpredictor)]
 
 def _load_subset(subset_genes: Set[GeneLabel], subset_keys=None):
 
@@ -48,7 +42,7 @@ def _load_subset(subset_genes: Set[GeneLabel], subset_keys=None):
                 d = {}
                 row = row.dropna()
 
-                for col, value in row.iteritems():
+                for col, value in row.items():
                     if col == 'protein':
                         d[col] = value
                         continue
