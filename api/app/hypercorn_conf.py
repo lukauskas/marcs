@@ -101,6 +101,9 @@ ciphers = use_ciphers
 keyfile = use_keyfile
 
 bind = use_bind
+
+# Path prefix under which nginx serves the API (it strips it before proxying), for the OpenAPI docs
+root_path = os.getenv("OPENAPI_PREFIX", "")
 if use_ssl and use_tcp:
     insecure_bind = use_insecure_bind
 if use_quic_bind:
@@ -132,3 +135,7 @@ conf_data = {
 }
 
 print(json.dumps(conf_data, indent = 4), flush = True)
+
+# Hypercorn copies every module-level name of this file into its Config, which it pickles to start
+# the workers. Modules and functions cannot be pickled, so remove them.
+del os, multiprocessing, json, booleanize

@@ -19,7 +19,8 @@ from ptm_response import ptm_response_for_protein_subset, ptm_response_full_data
 
 from constants import SNAPANALYSIS_VERSION_DATE, SNAPANALYSIS_VERSION_COMMIT, API_VERSION_COMMIT, API_VERSION_DATE
 
-app = FastAPI(openapi_prefix=os.environ.get('OPENAPI_PREFIX', ''))
+# The /api prefix (OPENAPI_PREFIX) is passed to the app as the ASGI root_path by hypercorn, see hypercorn_conf.py
+app = FastAPI()
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
 class OrjsonResponse(JSONResponse):

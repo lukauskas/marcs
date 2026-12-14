@@ -1,9 +1,11 @@
+import os
+from constants import PRECOMPILED_DIR
 from typing import Set
 from proteins import GeneLabel
 import pandas as pd
 from helpers import grouper, HDF5_CHUNKSIZE, empty_or_split
 
-_NETWORK_FILE = '/precompiled/networks.h5'
+_NETWORK_FILE = os.path.join(PRECOMPILED_DIR, 'networks.h5')
 
 BATCH_SIZE_EDGES = 15
 

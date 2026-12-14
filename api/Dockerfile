@@ -1,50 +1,33 @@
-FROM bynect/hypercorn-fastapi:python3.8-alpine
-
-# This is based on https://github.com/nginxinc/docker-nginx-unprivileged/blob/master/stable/alpine/Dockerfile
-# mimicking setup for nginx
-RUN mkdir -p /var/cache/fastapi \
-    && addgroup -g 101 -S fastapi \
-    && adduser -S -D -H -u 101 -h /var/cache/fastapi -s /sbin/nologin -G fastapi -g fastapi fastapi \
-    && chown -R 101:0 /var/cache/fastapi \
-    && chmod -R g+w /var/cache/fastapi
-
-# Install dependancies
-# echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories \
-#    echo "http://dl-cdn.alpinelinux.org/alpine/edge/community" >> /etc/apk/repositories \
-RUN apk --update add --no-cache --virtual .build-deps \
-                                          build-base \
-                                          curl \
-                                          curl-dev \
-                                          git \
-                                          gcc \
-                                          gfortran \
-                                          g++ \
-                                          libtool \
-                                          musl-dev \
-                                          m4 \
-                                          tar \
-                                          zlib-dev \
-    && apk add --no-cache freetype-dev libpng-dev openblas-dev rust hdf5-dev cargo
-
-# Python deps
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir --upgrade numpy==1.22.3 Cython==0.29.28 \
-    && pip install --no-cache-dir --upgrade pandas==1.4.2 tables==3.7.0 \
-    && pip install --no-cache-dir --upgrade --no-binary=orjson orjson==3.6.7 \
-    && rm -rf ~/.cache/pip
-
-RUN apk del .build-deps
+# -- Data: unpack the API's precompiled files from marcs.for-web.tar.gz -----------------------
+# Done in its own stage so that the tarball does not end up in a layer of the final image.
+FROM python:3.14-slim-trixie AS data
 
 ARG MARCS_DATA_FILE
-RUN mkdir /tmp/marcsimport
 COPY $MARCS_DATA_FILE /tmp/marcsimport/marcs-data-file.tar.gz
-RUN tar -xvf /tmp/marcsimport/marcs-data-file.tar.gz -C /tmp/marcsimport \
-    && mkdir /precompiled/ \
-    && mv /tmp/marcsimport/output/web/api/precompiled/* /precompiled/ \
-    && chown -R 101:0 /precompiled/ \
-    && rm -rf /tmp/marcsimport
+RUN mkdir /precompiled \
+    && tar -xzf /tmp/marcsimport/marcs-data-file.tar.gz -C /tmp/marcsimport output/web/api/precompiled \
+    && mv /tmp/marcsimport/output/web/api/precompiled/* /precompiled/
+
+# -- API -------------------------------------------------------------------------------------
+FROM python:3.14-slim-trixie
+
+# Non-root user, uid/gid 101 as in the nginx-unprivileged image
+RUN groupadd --system --gid 101 fastapi \
+    && useradd --system --uid 101 --gid fastapi --home-dir /var/cache/fastapi --create-home \
+               --shell /usr/sbin/nologin fastapi
+
+# Python dependencies, pinned with hashes (see requirements.in for how to regenerate)
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt
+
+COPY --from=data --chown=101:0 /precompiled /precompiled
 
 COPY ./app /app
+WORKDIR /app
+ENV PYTHONPATH=/app \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
 ARG BUILD_DATE
 ARG COMMIT
@@ -57,6 +40,8 @@ RUN mkdir /build && python -c "import pickle; f = open('/build/info.pickle', 'wb
 ENV TCP_PORT=8080
 EXPOSE 8080
 
-# Switch back to non-root user
 USER 101
 
+# Same start-up as the previous base image (bynect/hypercorn-fastapi): hypercorn with the
+# environment-driven config in app/hypercorn_conf.py (TCP_PORT, WEB_CONCURRENCY, LOG_LEVEL, ...)
+CMD ["hypercorn", "-c", "file:/app/hypercorn_conf.py", "main:app"]

@@ -1,7 +1,12 @@
+import os
 import pickle
 import logging
 
-_GENE_NAMES_SET_CACHE = '/precompiled/gene_index_set.pickle'
+# Location of the precompiled data from marcs.for-web.tar.gz (output/web/api/precompiled)
+PRECOMPILED_DIR = os.environ.get('MARCS_PRECOMPILED_DIR', '/precompiled')
+_API_BUILD_INFO = os.environ.get('MARCS_API_BUILD_INFO', '/build/info.pickle')
+
+_GENE_NAMES_SET_CACHE = os.path.join(PRECOMPILED_DIR, 'gene_index_set.pickle')
 
 def load_gene_names():
     try:
@@ -13,7 +18,7 @@ def load_gene_names():
 
 GENE_NAMES = load_gene_names()
 
-_PULLDOWNS_CACHE = '/precompiled/pulldown_id_set.pickle'
+_PULLDOWNS_CACHE = os.path.join(PRECOMPILED_DIR, 'pulldown_id_set.pickle')
 
 def load_pulldowns():
     try:
@@ -31,7 +36,7 @@ PTM_PREDICTORS = frozenset(['H3K9me3', 'H3K4me3', 'H3K27me3', 'H3K4me1', 'H4K20m
                             'H3K9acK14ac', 'DNA Methylation', 'H4ac', 'H3K27ac',
                             'H2A.Z', 'H4K20me2', 'H3K27me2', 'H3K9me2'])
 
-_SNAPANALYSIS_VERSION_CACHE = '/precompiled/snapanalysis_build.pickle'
+_SNAPANALYSIS_VERSION_CACHE = os.path.join(PRECOMPILED_DIR, 'snapanalysis_build.pickle')
 
 def load_snap_version():
     try:
@@ -45,7 +50,7 @@ def load_snap_version():
 
 SNAPANALYSIS_VERSION_DATE, SNAPANALYSIS_VERSION_COMMIT = load_snap_version()
 
-_API_BUILD_VERSION = '/build/info.pickle'
+_API_BUILD_VERSION = _API_BUILD_INFO
 
 def load_api_version():
     try:

@@ -4,11 +4,12 @@
 
 # -------- Webpack compiling  ----------------------------
 
-FROM node:16-bullseye as webpack
+FROM node:26-trixie-slim AS webpack
 WORKDIR /webpackbuild
 
 COPY react-frontend/package-lock.json react-frontend/package.json ./
-RUN npm install --no-progress --ignore-optional --legacy-peer-deps
+# npm ci installs exactly what package-lock.json lists
+RUN npm ci --no-progress --no-audit --no-fund --omit=optional --legacy-peer-deps
 
 COPY react-frontend/webpack.config.js ./
 COPY react-frontend/data ./data
@@ -48,12 +49,13 @@ RUN echo "export const WEB_INTERFACE_BUILD_DATE = '$BUILD_DATE';\nexport const W
 RUN npm run build
 
 # -- NGINX set up --------------------------------------
-FROM nginxinc/nginx-unprivileged:1.21.1-alpine
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine
 
 COPY http.conf /etc/nginx/conf.d/http.conf
 COPY masked_logging.conf /etc/nginx/conf.d/masked_logging.conf
 COPY mask_ip_address.js /etc/nginx/conf.d/mask_ip_address.js
 COPY location_api.conf /etc/nginx/conf.d/location_api.conf
+COPY security_headers.conf /etc/nginx/conf.d/security_headers.conf
 COPY nginx.conf.prod.template /etc/nginx/conf.d/nginx.conf.template
 
 # Need root to make proxy_cache directory
@@ -75,5 +77,6 @@ ARG BUILD_TYPE='prod'
 LABEL org.label-schema.vcs-ref="$COMMIT" \
       org.label-schema.build-date="$BUILD_DATE"
 
-ENV NGINX_HOST localhost
-CMD envsubst '$NGINX_HOST' < /etc/nginx/conf.d/nginx.conf.template > /tmp/nginx.conf && exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+ENV NGINX_HOST=localhost \
+    NGINX_HOST_ALTERNATIVE=alternative.localhost
+CMD envsubst '$NGINX_HOST $NGINX_HOST_ALTERNATIVE' < /etc/nginx/conf.d/nginx.conf.template > /tmp/nginx.conf && exec nginx -c /tmp/nginx.conf -g 'daemon off;'

@@ -106,3 +106,6 @@ cache/proxy
 
 # MARCS specific
 matomo.sourceme
+
+# Temporary copies of the data tarball made by the build scripts
+marcs.for-web.tmp-for-current-build.tar.gz
