@@ -7,6 +7,11 @@ COPY http.conf /etc/nginx/conf.d/http.conf
 COPY masked_logging.conf /etc/nginx/conf.d/masked_logging.conf
 COPY mask_ip_address.js /etc/nginx/conf.d/mask_ip_address.js
 COPY location_api.conf /etc/nginx/conf.d/location_api.conf
+COPY security_headers.conf /etc/nginx/conf.d/security_headers.conf
+# Development: only report CSP violations (webpack hot reloading uses eval and a websocket)
+USER root
+RUN sed -i 's/add_header Content-Security-Policy "/add_header Content-Security-Policy-Report-Only "/' /etc/nginx/conf.d/security_headers.conf
+USER 101
 COPY nginx.conf.dev.template /etc/nginx/conf.d/nginx.conf.template
 
 
