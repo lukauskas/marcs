@@ -1,7 +1,9 @@
 # ------- Pre-compiling ---------------------------------
 # -- main build ----
 
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine
+# Official nginx image, made unprivileged as in Dockerfile.prod
+# (USER 101; the config keeps the pid file and temp paths in /tmp and listens on 8080/8443)
+FROM nginx:1.30.9-alpine
 
 COPY http.conf /etc/nginx/conf.d/http.conf
 COPY masked_logging.conf /etc/nginx/conf.d/masked_logging.conf
@@ -9,14 +11,11 @@ COPY mask_ip_address.js /etc/nginx/conf.d/mask_ip_address.js
 COPY location_api.conf /etc/nginx/conf.d/location_api.conf
 COPY security_headers.conf /etc/nginx/conf.d/security_headers.conf
 # Development: only report CSP violations (webpack hot reloading uses eval and a websocket)
-USER root
 RUN sed -i 's/add_header Content-Security-Policy "/add_header Content-Security-Policy-Report-Only "/' /etc/nginx/conf.d/security_headers.conf
-USER 101
 COPY nginx.conf.dev.template /etc/nginx/conf.d/nginx.conf.template
 
 
-# Need root to make proxy_cache directory
-USER root
+# proxy_cache directory, writable by nginx (uid 101)
 RUN mkdir -p /cache/proxy \
     && chown -R 101:0 /cache/proxy \
     && chmod -R g+w /cache/proxy
@@ -34,7 +33,9 @@ RUN tar -xvf /tmp/marcsimport/marcs-data-file.tar.gz -C /tmp/marcsimport \
     && chmod -R g-wx /usr/share/nginx/html/downloads \
     && rm -rf /tmp/marcsimport
 
+# From here on, run as the unprivileged nginx user
 USER 101
+EXPOSE 8080 8443
 
 COPY ./static/ /usr/share/nginx/html/static
 
